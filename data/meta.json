@@ -1,0 +1,13 @@
+{
+  "seed": 42,
+  "num_count": 3,
+  "max_num": 15,
+  "max_target": 99,
+  "counts": {
+    "base": 3000,
+    "sft": 1200,
+    "rl": 1500,
+    "val": 150,
+    "test": 200
+  }
+}

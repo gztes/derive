@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>derive — From-Scratch Reasoning Arena</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #161f33;
+      --border: #243047;
+      --text: #e6eefb;
+      --muted: #8fa2bf;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --purple: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--purple); display: inline-block; }
+    .subtitle { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+    .controls {
+      padding: 16px 24px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 14px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+    }
+    button {
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button:hover { filter: brightness(1.1); }
+    .oracle-bar {
+      padding: 9px 24px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: #0d1322;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .grid {
+      flex: 1;
+      padding: 18px 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.pass { border-color: rgba(16, 185, 129, 0.55); }
+    .card.fail { border-color: rgba(239, 68, 68, 0.45); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .model-name { font-weight: 700; font-size: 15px; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .pill.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .pill.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .trace-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .tok-strip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.7;
+      min-height: 52px;
+      word-break: break-word;
+    }
+    .tok {
+      padding: 1px 2px;
+      border-radius: 3px;
+      margin-right: 1px;
+      display: inline-block;
+    }
+    .tok.hi { background: rgba(16, 185, 129, 0.16); color: #d1fae5; }
+    .tok.mid { background: rgba(245, 158, 11, 0.22); color: #fef3c7; }
+    .tok.lo { background: rgba(239, 68, 68, 0.28); color: #fee2e2; }
+    .ans-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+    }
+    .meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chip {
+      background: #1b2438;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #cbd5e1;
+    }
+    .chip.ok { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .chip.warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span> derive
+      <span class="subtitle">from-scratch PyTorch Transformer (RoPE · RMSNorm · SwiGLU · GQA) + pure GRPO / RLVR</span>
+    </div>
+    <div class="subtitle" id="modelSummary">Loading checkpoints...</div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label>Numbers (comma-separated)</label>
+      <input id="numsInput" value="12, 5, 3" style="width:180px;" />
+    </div>
+    <div class="field">
+      <label>Target</label>
+      <input id="targetInput" type="number" value="57" style="width:100px;" />
+    </div>
+    <div class="field">
+      <label>Test-Time Compute</label>
+      <select id="bonSelect">
+        <option value="1" selected>Greedy (N = 1)</option>
+        <option value="4">Best-of-4 (Verifier)</option>
+        <option value="8">Best-of-8 (Verifier)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Temperature</label>
+      <input id="tempInput" type="number" step="0.1" min="0" max="1.5" value="0.0" style="width:95px;" />
+    </div>
+    <button class="primary" id="runBtn">Run All Checkpoints</button>
+    <button id="randomBtn">Random Held-Out Test Puzzle</button>
+  </div>
+
+  <div class="oracle-bar">
+    <span id="promptPreview">Prompt: —</span>
+    <span id="oraclePreview">Oracle solver: —</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <script>
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function loadMeta() {
+      const models = await (await fetch("/api/models")).json();
+      if (!models.length) {
+        document.getElementById("modelSummary").textContent = "No checkpoints loaded";
+        return;
+      }
+      const m = models[0];
+      const a = m.architecture;
+      const paramsM = (m.params / 1e6).toFixed(2);
+      document.getElementById("modelSummary").textContent =
+        `${models.length} checkpoints · ${paramsM}M params · ${a.n_layers}L/${a.d_model}d · GQA ${a.gqa_ratio} (-${a.gqa_kv_memory_savings_pct}% KV RAM)`;
+    }
+
+    function renderTokenStrip(tokenProbs, fallbackText) {
+      if (!tokenProbs || !tokenProbs.length) return esc(fallbackText || "(empty)");
+      return tokenProbs.map(tp => {
+        const cls = tp.prob >= 0.85 ? "hi" : tp.prob >= 0.50 ? "mid" : "lo";
+        return `<span class="tok ${cls}" title="p=${tp.prob} | H=${tp.entropy}">${esc(tp.token)}</span>`;
+      }).join("");
+    }
+
+    async function runSolve() {
+      const numbers = document.getElementById("numsInput").value
+        .split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+      const target = parseInt(document.getElementById("targetInput").value, 10);
+      const best_of_n = parseInt(document.getElementById("bonSelect").value, 10) || 1;
+      const temperature = parseFloat(document.getElementById("tempInput").value) || 0.0;
+
+      const resp = await fetch("/api/solve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ numbers, target, temperature, best_of_n })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        document.getElementById("grid").innerHTML = `<div class="card fail">${esc(data.detail)}</div>`;
+        return;
+      }
+
+      document.getElementById("promptPreview").textContent = `Prompt: ${data.prompt.replace("\n", " \\n ")}`;
+      document.getElementById("oraclePreview").textContent = `Oracle solution: ${data.oracle || "unsolvable"}`;
+
+      document.getElementById("grid").innerHTML = data.outputs.map(o => `
+        <div class="card ${o.exact_match ? 'pass' : 'fail'}">
+          <div class="card-head">
+            <span class="model-name">${esc(o.label)}</span>
+            <span class="pill ${o.exact_match ? 'ok' : 'err'}">
+              ${o.exact_match ? `EXACT SOLVE · r=1.0` : `${esc(o.category)} · r=${o.reward.toFixed(1)}`}
+            </span>
+          </div>
+          <div>
+            <div class="trace-label">
+              <span>Token confidence heatmap (green ≥85% · amber ≥50% · red &lt;50%)</span>
+              ${o.best_of_n > 1 ? `<span>${o.solved_of_n}/${o.best_of_n} rollouts solved</span>` : ''}
+            </div>
+            <div class="tok-strip">${renderTokenStrip(o.token_probs, o.raw)}</div>
+          </div>
+          <div class="ans-row">
+            <span><strong>&lt;answer&gt;</strong> ${esc(o.answer || '—')}</span>
+            <span style="color:${o.exact_match ? 'var(--green)' : 'var(--red)'}">
+              ${o.evaluated_value !== null ? '= ' + o.evaluated_value : esc(o.error || 'invalid')}
+            </span>
+          </div>
+          <div class="meta">
+            <span class="chip">${o.tokens} tok</span>
+            <span class="chip">${o.latency_ms} ms</span>
+            <span class="chip">${o.tokens_per_sec} tok/s</span>
+            <span class="chip ${o.step_math_ok ? 'ok' : 'warn'}">${o.step_math_ok ? 'CoT math OK' : 'CoT math slip'}</span>
+            ${o.cot_faithful !== null ? `<span class="chip ${o.cot_faithful ? 'ok' : 'warn'}">${o.cot_faithful ? 'faithful CoT' : 'unfaithful CoT'}</span>` : ''}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("runBtn").onclick = runSolve;
+    document.getElementById("randomBtn").onclick = async () => {
+      const p = await (await fetch("/api/random-puzzle")).json();
+      document.getElementById("numsInput").value = p.numbers.join(", ");
+      document.getElementById("targetInput").value = p.target;
+      await runSolve();
+    };
+
+    loadMeta().then(runSolve);
+  </script>
+</body>
+</html>
