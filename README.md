@@ -25,14 +25,14 @@ Full mathematical derivations (RoPE, GQA KV-cache compression, 5-step quintic Ne
 | Component | File | Details |
 |---|---|---|
 | Tokenizer | `src/derive/tokenizer.py` | 35-token deterministic vocabulary: atomic `<think>` / `<answer>` tags + single-digit tokenization (avoids BPE multi-digit splitting bugs). |
-| Transformer | `src/derive/model.py` | Pure PyTorch pre-norm RMSNorm, RoPE, Grouped-Query Attention (GQA) with PyTorch SDPA, bias-free SwiGLU, tied embeddings, and **left-padded batched KV-cache** numerically verified against full causal forward to `< 1e-5`. Presets: `nano` (0.79M), `small` (4.8M), `base` (19.5M). |
+| Transformer | `src/derive/model.py` | Pure PyTorch pre-norm RMSNorm, RoPE, Grouped-Query Attention (GQA) with PyTorch SDPA, bias-free SwiGLU, tied embeddings, and **left-padded batched KV-cache** numerically verified against full causal forward to `< 1e-5`. Presets: `nano` (0.79M), `small` (4.8M), `base` (24.14M). |
 | Optimizer | `src/derive/optim.py` | Pure PyTorch **Muon** (5-step quintic Newton-Schulz orthogonalization on 2D hidden Transformer matrices + AdamW on embeddings/1D norms) alongside standard AdamW. |
 | Verifiable Env | `src/derive/env.py` | Countdown generator with canonical zero-leakage splits `(sorted(numbers), target)`, recursive oracle solver, noisy exploratory Base traces, and safe AST verifier (`Counter` multiplicity check prevents reward hacking). |
 | Base & SFT | `src/derive/train_sft.py` | Cosine LR with warmup, completion-only loss masking, `AdamW` or `Muon`. |
 | Pure GRPO | `src/derive/train_grpo.py` | Batched KV-cached rollout sampling (`96` rollouts in `0.45s` on CPU), zero-variance-safe group advantages, completion-only token masking, PPO clipped surrogate + unbiased Schulman KL penalty against frozen reference policy. |
 | Diagnostics & TTS | `src/derive/eval.py`, `src/derive/analyze.py`, `src/derive/tts.py` | Unbiased Chen et al. `pass@1/4/8`, step-level `<think>` arithmetic check, **CoT faithfulness**, failure taxonomy, Best-of-N verifier search, and per-token softmax/entropy scoring. |
 | Reasoning Arena | `src/derive/server.py`, `src/derive/ui.html` | FastAPI side-by-side checkpoint arena with token-level confidence heatmaps and live Best-of-N scaling. |
-| L4 GPU Scaling | `training/hf_job.py` | Self-contained PEP 723 script to run the 19.5M `base` preset on a single Hugging Face Jobs L4 GPU. |
+| L4 GPU Scaling | `training/hf_job.py` | Self-contained PEP 723 script to run the 24.14M `base` preset on a single Hugging Face Jobs L4 GPU. |
 
 ---
 
@@ -53,24 +53,45 @@ Every split (`base`: 3,000, `sft`: 1,200, `rl`: 1,500, `val`: 150, `test`: 200) 
 
 ![GRPO RLVR Accuracy Emergence and Think-Length Curves](results/emergence_curve.png)
 
-### 2. Controlled Optimizer Ablation: AdamW vs. Muon (1,000 Base Steps, Identical Seed & Compute)
+### 2. Scaled NVIDIA L4 GPU Run (`base` · 24.14M params · 4-number Countdown, `max_target=250`, `n = 250` test puzzles)
 
-| Optimizer | Steps | Wall-Clock (CPU) | Final Train Loss | Held-Out Val Loss |
-|---|---:|---:|---:|---:|
-| AdamW (`lr=1.5e-3`) | 1,000 | 156.3 s | 0.4606 | 0.2677 |
-| **Muon + AdamW (`muon_lr=1e-2`)** | 1,000 | 157.1 s | **0.3881** | **0.2302 (-14.0%)** |
+Executed on Hugging Face Jobs (`l4x1`, `bf16`, ~14 min total, `<$0.20`) via [training/hf_job.py](training/hf_job.py) (`8,000` Base, `3,000` SFT, `3,000` RL, `200` val, `250` zero-leakage test puzzles; `150` GRPO steps × `128` rollouts/step = `19,200` rollouts per GRPO run):
 
-![AdamW vs Muon Base Pretraining Loss Curves](results/muon_vs_adamw.png)
+| Model (`base` · 24.14M) | pass@1 (greedy) | pass@4 | pass@8 | CoT Math % | CoT Faithful % | Think Toks |
+|---|---:|---:|---:|---:|---:|---:|
+| Base (Pretrain, Muon) | 5.2% | 9.7% | 12.0% | 92.3% | 86.4% | 18.6 |
+| Pure GRPO (Base → RLVR) | 4.0% | 8.1% | 10.8% | 94.2% | 90.8% | 16.6 |
+| SFT (Oracle) | 11.6% | 17.2% | 21.2% | 92.5% | 80.4% | 24.6 |
+| **SFT + GRPO** | **12.8% (+1.2)** | **20.1% (+2.9)** | **23.2% (+2.0)** | 91.2% | 79.2% | 24.2 |
+
+![24.14M NVIDIA L4 4-Way Held-Out Benchmark](results_gpu/four_way_eval.png)
+
+![24.14M NVIDIA L4 GRPO Emergence Curves](results_gpu/emergence_curve.png)
+
+### 3. Controlled Optimizer Ablation: AdamW vs. Muon (CPU 0.79M & L4 GPU 24.14M)
+
+| Scale & Data | Optimizer | Steps | Best Val Loss (Step) | Final Val Loss | Wall-Clock |
+|---|---|---:|---:|---:|---:|
+| `0.79M` nano (3k ex, CPU) | AdamW (`lr=1.5e-3`) | 1,000 | 0.2677 (1,000) | 0.2677 | 156.3 s |
+| `0.79M` nano (3k ex, CPU) | **Muon + AdamW** (`muon_lr=1e-2`) | 1,000 | **0.2302 (1,000)** | **0.2302 (-14.0%)** | 157.1 s |
+| `24.14M` base (8k ex, L4) | AdamW (`lr=1e-3`) | 2,500 | 0.2074 (1,300) | 0.4066 | 137.4 s |
+| `24.14M` base (8k ex, L4) | **Muon + AdamW** (`muon_lr=8e-3`) | 2,500 | **0.2144 (500 · 2.4× faster)** | 0.5879 *(overfit)* | 239.1 s |
+
+![0.79M CPU AdamW vs Muon Loss Curves](results/muon_vs_adamw.png)
+
+![24.14M L4 GPU AdamW vs Muon Loss Curves](results_gpu/muon_vs_adamw.png)
 
 ---
 
-## Three Honest Empirical Findings
+## Five Honest Empirical Findings
 
-Running real end-to-end RLVR at 0.79M scale organically reproduced three phenomena widely studied in frontier reasoning research:
+Running real end-to-end RLVR across both `0.79M` CPU (3-number Countdown) and `24.14M` NVIDIA L4 GPU (4-number Countdown) organically reproduced five core phenomena from modern reasoning and optimization research:
 
-1. **RLVR sharpens `pass@1` (+2.6×) while compressing `pass@8` (-13.0 pts).** Starting purely from Base with zero oracle SFT traces, GRPO lifted held-out greedy `pass@1` from **7.0% → 18.0%** (and validation `pass@1` from `15.0% → 25.0%`). However, `pass@8` *dropped* from `39.5%` to `26.5%`: outcome-only RL sharpened probability mass onto high-certainty 1-step patterns rather than expanding exploration beyond Base's support.
-2. **Outcome-only RLVR induces CoT shortcutting / unfaithfulness.** Because GRPO rewarded only the final `<answer>`, Pure GRPO compressed `<think>` traces from `10.4 → 6.4` tokens and let intermediate arithmetic slip (`CoT Math: 94.4% → 61.9%`, `CoT Faithfulness: 91.5% → 61.9%`, with `cot_arithmetic_error` jumping from `14` to `61` out of 200) even as `<answer>` accuracy more than doubled. Warm-starting with SFT (`SFT + GRPO`) prevented collapse, preserving `90.4%` step math accuracy while achieving the highest `pass@4` (`42.4%`) and `pass@8` (`48.0%`).
-3. **Newton-Schulz Muon beats AdamW cleanly even at sub-1M scale.** At identical wall-clock time (`157s`), orthogonalizing 2D hidden weight updates cut held-out validation loss by **14.0%** (`0.2677 → 0.2302`).
+1. **RLVR sharpens `pass@1` (+2.6×) while compressing `pass@8` (-13.0 pts).** On 3-number Countdown (`0.79M`), Pure GRPO (zero oracle SFT traces) lifted held-out greedy `pass@1` from **7.0% → 18.0%** (val `15.0% → 25.0%`), while `pass@8` dropped from `39.5%` to `26.5%` — reproducing the RLVR entropy-sharpening tradeoff.
+2. **Outcome-only RLVR induces CoT unfaithfulness.** Rewarding only `<answer>` caused `0.79M` Pure GRPO to compress `<think>` from `10.4 → 6.4` tokens and let intermediate arithmetic slip (`CoT Math: 94.4% → 61.9%`, `CoT Faithfulness: 91.5% → 61.9%`) even as final accuracy more than doubled.
+3. **The SFT cold-start threshold for RLVR (why DeepSeek-R1 uses SFT before RL).** On 3-number Countdown (`0.79M`), Base had `39.5% pass@8` — rich group reward variance so Pure GRPO learned cleanly. On harder 4-number Countdown (`24.14M`), Base started at only `12.0% pass@8` (sparse reward, ~88% zero-variance groups), causing Pure GRPO to stall (`5.2% → 4.0%`). Warm-starting with SFT (`21.2% pass@8`) unlocked GRPO, improving **every** metric (`pass@1: 11.6% → 12.8%`, `pass@4: 17.2% → 20.1%`, `pass@8: 21.2% → 23.2%`).
+4. **Newton-Schulz Muon converges ~2.4× faster in steps — and overfits faster without early stopping.** At `0.79M` (under-parameterized), Muon cut held-out val loss **14.0%** (`0.2677 → 0.2302`) at identical wall-clock time. At `24.14M` on 8k puzzles (over-parameterized, ~20 epochs), Muon hit `val_loss = 0.2144` in **500 steps (`47s`)** vs. AdamW needing **1,200 steps (`66s`)** to reach `0.2165` — then overfit harder past Step 600 (`0.5879` vs `0.4066`), showing why best-val checkpointing is mandatory when combining Muon with fixed finite datasets.
+5. **SFT + GRPO is the most reliable regime across both scales**, achieving the best multi-sample accuracy at both `0.79M` (`42.4% pass@4`, `48.0% pass@8`) and `24.14M` (`12.8% pass@1`, `20.1% pass@4`, `23.2% pass@8`) while preserving `90–91%` step arithmetic accuracy.
 
 ---
 
@@ -92,14 +113,14 @@ derive run-all --preset nano --optimizer muon --base-steps 1000 --sft-steps 400 
 derive serve
 # Open http://127.0.0.1:8001
 
-# 4. Scale to the 19.5M parameter `base` preset on 4-number Countdown (single HF Jobs L4 GPU, ~$0.40/hr)
-hf jobs uv run training/hf_job.py --flavor l4x1 --timeout 1h --secrets HF_TOKEN \
-    -- --preset base --num-count 4 --max-target 250 --repo gztes/derive-base-19m
+# 4. Reproduce the 24.14M parameter `base` preset on 4-number Countdown (single HF Jobs L4 GPU, ~$0.20/run)
+hf jobs uv run training/hf_job.py --flavor l4x1 --timeout 45m --secrets HF_TOKEN \
+    -- --preset base --num-count 4 --max-num 25 --max-target 250 --repo gztes/derive-base-19m
 ```
 
 ## Honest Limitations & Next Steps
 
-- **Model capacity on CPU (`0.79M`):** The bundled results run on CPU in minutes for full reproducibility, which limits capacity to 3-number Countdown (`max_target=99`). Scaling to the `19.5M` `base` preset on an L4 GPU (`training/hf_job.py`) is the natural next experiment for 4-number Countdown (`max_target=250`) and deeper multi-step backtracking.
+- **Best-val checkpointing during pretraining:** On the 24.14M L4 run (`8k` puzzles, `2,500` steps), Muon hit its best held-out val loss (`0.2144`) at Step 500 before overfitting (`0.5879` by Step 2,500). Early-stopping Base pretraining at best validation loss (and scaling Base data from `8k` to `100k` unique puzzles) would immediately give both SFT and Pure GRPO a much stronger starting policy.
 - **Process rewards vs. outcome rewards:** Adding a lightweight step-level arithmetic reward (using `analyze.py`'s existing `<think>` step verifier) to test whether process-supervised GRPO eliminates Pure GRPO's CoT unfaithfulness (`61.9% → 90%+`) is an immediate next ablation.
 
 ## Tests

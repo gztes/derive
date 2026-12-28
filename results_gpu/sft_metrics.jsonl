@@ -1,0 +1,11 @@
+{"stage": "sft", "step": 1, "train_loss": 0.5991, "val_loss": 0.5874, "lr": 6e-06, "elapsed_s": 0.1}
+{"stage": "sft", "step": 100, "train_loss": 0.063, "val_loss": 0.2067, "lr": 0.000298, "elapsed_s": 9.8}
+{"stage": "sft", "step": 200, "train_loss": 0.0208, "val_loss": 0.2493, "lr": 0.000284, "elapsed_s": 19.6}
+{"stage": "sft", "step": 300, "train_loss": 0.0059, "val_loss": 0.3123, "lr": 0.000257, "elapsed_s": 29.4}
+{"stage": "sft", "step": 400, "train_loss": 0.0062, "val_loss": 0.3065, "lr": 0.00022, "elapsed_s": 39.2}
+{"stage": "sft", "step": 500, "train_loss": 0.0042, "val_loss": 0.3654, "lr": 0.000177, "elapsed_s": 49.0}
+{"stage": "sft", "step": 600, "train_loss": 0.0034, "val_loss": 0.3728, "lr": 0.000132, "elapsed_s": 58.7}
+{"stage": "sft", "step": 700, "train_loss": 0.0018, "val_loss": 0.376, "lr": 9.2e-05, "elapsed_s": 68.5}
+{"stage": "sft", "step": 800, "train_loss": 0.0001, "val_loss": 0.3884, "lr": 5.9e-05, "elapsed_s": 78.3}
+{"stage": "sft", "step": 900, "train_loss": 0.0002, "val_loss": 0.403, "lr": 3.7e-05, "elapsed_s": 88.1}
+{"stage": "sft", "step": 1000, "train_loss": 0.0, "val_loss": 0.425, "lr": 3e-05, "elapsed_s": 97.9}

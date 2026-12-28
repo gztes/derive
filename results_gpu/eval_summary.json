@@ -1,0 +1,822 @@
+{
+  "summaries": [
+    {
+      "name": "Base (Pretrain)",
+      "checkpoint": "checkpoints_gpu/base.pt",
+      "params": 24143360,
+      "num_puzzles": 250,
+      "pass_at_1_greedy": 0.052,
+      "pass_at_1_sampled": 0.0555,
+      "pass_at_4": 0.097,
+      "pass_at_8": 0.12,
+      "format_rate": 1.0,
+      "valid_numbers_rate": 0.964,
+      "step_arithmetic_accuracy": 0.9232,
+      "cot_faithfulness_rate": 0.864,
+      "mean_think_tokens": 18.6,
+      "tokens_per_sec": 2097.1,
+      "failure_taxonomy": {
+        "wrong_target_valid_math": 193,
+        "cot_arithmetic_error": 35,
+        "exact_solve": 13,
+        "invalid_numbers": 9
+      }
+    },
+    {
+      "name": "SFT (Oracle)",
+      "checkpoint": "checkpoints_gpu/sft.pt",
+      "params": 24143360,
+      "num_puzzles": 250,
+      "pass_at_1_greedy": 0.116,
+      "pass_at_1_sampled": 0.104,
+      "pass_at_4": 0.1721,
+      "pass_at_8": 0.212,
+      "format_rate": 1.0,
+      "valid_numbers_rate": 0.924,
+      "step_arithmetic_accuracy": 0.9255,
+      "cot_faithfulness_rate": 0.804,
+      "mean_think_tokens": 24.6,
+      "tokens_per_sec": 2694.0,
+      "failure_taxonomy": {
+        "wrong_target_valid_math": 157,
+        "invalid_numbers": 19,
+        "cot_arithmetic_error": 45,
+        "exact_solve": 29
+      }
+    },
+    {
+      "name": "Pure GRPO (RLVR)",
+      "checkpoint": "checkpoints_gpu/grpo_pure.pt",
+      "params": 24143360,
+      "num_puzzles": 250,
+      "pass_at_1_greedy": 0.04,
+      "pass_at_1_sampled": 0.042,
+      "pass_at_4": 0.0808,
+      "pass_at_8": 0.108,
+      "format_rate": 1.0,
+      "valid_numbers_rate": 0.956,
+      "step_arithmetic_accuracy": 0.942,
+      "cot_faithfulness_rate": 0.908,
+      "mean_think_tokens": 16.56,
+      "tokens_per_sec": 1979.9,
+      "failure_taxonomy": {
+        "wrong_target_valid_math": 209,
+        "cot_arithmetic_error": 20,
+        "exact_solve": 10,
+        "invalid_numbers": 11
+      }
+    },
+    {
+      "name": "SFT + GRPO",
+      "checkpoint": "checkpoints_gpu/sft_grpo.pt",
+      "params": 24143360,
+      "num_puzzles": 250,
+      "pass_at_1_greedy": 0.128,
+      "pass_at_1_sampled": 0.136,
+      "pass_at_4": 0.2014,
+      "pass_at_8": 0.232,
+      "format_rate": 1.0,
+      "valid_numbers_rate": 0.944,
+      "step_arithmetic_accuracy": 0.9124,
+      "cot_faithfulness_rate": 0.792,
+      "mean_think_tokens": 24.16,
+      "tokens_per_sec": 2796.5,
+      "failure_taxonomy": {
+        "exact_solve": 32,
+        "wrong_target_valid_math": 158,
+        "cot_arithmetic_error": 46,
+        "invalid_numbers": 14
+      }
+    }
+  ],
+  "sample_outputs": {
+    "Base (Pretrain)": [
+      {
+        "numbers": [
+          21,
+          4,
+          1,
+          24
+        ],
+        "target": 49,
+        "think": "21-4=17; 17*1=17; 17+24=41",
+        "answer": "(((21-4)*1)+24)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 41, target is 49."
+      },
+      {
+        "numbers": [
+          19,
+          14,
+          2,
+          1
+        ],
+        "target": 27,
+        "think": "19+1=20; 20+14=34; 34-2=32",
+        "answer": "(((19+1)+14)-2)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 32, target is 27."
+      },
+      {
+        "numbers": [
+          21,
+          23,
+          18,
+          14
+        ],
+        "target": 25,
+        "think": "18*21=378; 378+23=391",
+        "answer": "((18*21)+23)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 401, target is 25."
+      },
+      {
+        "numbers": [
+          11,
+          9,
+          5,
+          7
+        ],
+        "target": 171,
+        "think": "9*7=63; 63+11=74",
+        "answer": "((9*7)+11)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 74, target is 171."
+      },
+      {
+        "numbers": [
+          20,
+          9,
+          2,
+          24
+        ],
+        "target": 3,
+        "think": "24+20=44; 44*9=366",
+        "answer": "((24+20)*9)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 396, target is 3."
+      },
+      {
+        "numbers": [
+          21,
+          20,
+          12,
+          19
+        ],
+        "target": 28,
+        "think": "20-12=8; 8+21=29; 29-19=10",
+        "answer": "(((20-12)+21)-19)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 10, target is 28."
+      },
+      {
+        "numbers": [
+          3,
+          8,
+          4,
+          13
+        ],
+        "target": 31,
+        "think": "4+8=12; 12*3=36; 36+13=49",
+        "answer": "(((4+8)*3)+13)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 49, target is 31."
+      },
+      {
+        "numbers": [
+          7,
+          22,
+          9,
+          23
+        ],
+        "target": 36,
+        "think": "23-7=16; 16+9=25; 25-22=3",
+        "answer": "(((23-7)+9)-22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 3, target is 36."
+      },
+      {
+        "numbers": [
+          13,
+          9,
+          21,
+          23
+        ],
+        "target": 57,
+        "think": "9*21=189; 189-23=166; 166-13=153",
+        "answer": "(((9*21)-23)-13)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 153, target is 57."
+      },
+      {
+        "numbers": [
+          11,
+          13,
+          9,
+          3
+        ],
+        "target": 72,
+        "think": "9+3=12",
+        "answer": "(9+3)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 12, target is 72."
+      },
+      {
+        "numbers": [
+          19,
+          13,
+          12,
+          8
+        ],
+        "target": 39,
+        "think": "19+13=32; 32-8=24; 24-12=12",
+        "answer": "(((19+13)-8)-12)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 12, target is 39."
+      },
+      {
+        "numbers": [
+          5,
+          21,
+          6,
+          22
+        ],
+        "target": 77,
+        "think": "21*5=105; 105+22=127",
+        "answer": "((21*5)+22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 127, target is 77."
+      }
+    ],
+    "SFT (Oracle)": [
+      {
+        "numbers": [
+          21,
+          4,
+          1,
+          24
+        ],
+        "target": 49,
+        "think": "21-4=17; 17*1=17; 17+24=41",
+        "answer": "(((21-4)*1)+24)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 41, target is 49."
+      },
+      {
+        "numbers": [
+          19,
+          14,
+          2,
+          1
+        ],
+        "target": 27,
+        "think": "19+2=21; 21+14=35; 35-1=34",
+        "answer": "(((19+2)+14)-1)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 34, target is 27."
+      },
+      {
+        "numbers": [
+          21,
+          23,
+          18,
+          14
+        ],
+        "target": 25,
+        "think": "18/18=1; 1+23=24; 24-21=3",
+        "answer": "(((18/18)+23)-21)",
+        "exact_match": false,
+        "category": "invalid_numbers",
+        "cot_faithful": true,
+        "error": "Used numbers [18, 18, 23, 21] exceed allowed [21, 23, 18, 14]."
+      },
+      {
+        "numbers": [
+          11,
+          9,
+          5,
+          7
+        ],
+        "target": 171,
+        "think": "9*7=63; 63+11=74; 74+5=79",
+        "answer": "(((9*7)+11)+5)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 79, target is 171."
+      },
+      {
+        "numbers": [
+          20,
+          9,
+          2,
+          24
+        ],
+        "target": 3,
+        "think": "24-2=22; 22-9=13",
+        "answer": "((24-2)-9)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 13, target is 3."
+      },
+      {
+        "numbers": [
+          21,
+          20,
+          12,
+          19
+        ],
+        "target": 28,
+        "think": "12-19=3; 3+20=23; 23+21=44",
+        "answer": "(((12-19)+20)+21)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 34, target is 28."
+      },
+      {
+        "numbers": [
+          3,
+          8,
+          4,
+          13
+        ],
+        "target": 31,
+        "think": "8-4=4; 4*13=52; 52-3=49",
+        "answer": "(((8-4)*13)-3)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 49, target is 31."
+      },
+      {
+        "numbers": [
+          7,
+          22,
+          9,
+          23
+        ],
+        "target": 36,
+        "think": "9-7=2; 2*23=46; 46-22=24",
+        "answer": "(((9-7)*23)-22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 24, target is 36."
+      },
+      {
+        "numbers": [
+          13,
+          9,
+          21,
+          23
+        ],
+        "target": 57,
+        "think": "21-13=8; 8*23=184; 184/9=27",
+        "answer": "(((21-13)*23)/9)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 20.4444, target is 57."
+      },
+      {
+        "numbers": [
+          11,
+          13,
+          9,
+          3
+        ],
+        "target": 72,
+        "think": "9*11=99; 99-13=76; 76+3=79",
+        "answer": "(((9*11)-13)+3)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 89, target is 72."
+      },
+      {
+        "numbers": [
+          19,
+          13,
+          12,
+          8
+        ],
+        "target": 39,
+        "think": "19+12=31; 31+8=39",
+        "answer": "((19+12)+8)",
+        "exact_match": true,
+        "category": "exact_solve",
+        "cot_faithful": true,
+        "error": null
+      },
+      {
+        "numbers": [
+          5,
+          21,
+          6,
+          22
+        ],
+        "target": 77,
+        "think": "6*22=132; 132-21=111; 111-5=106",
+        "answer": "(((6*22)-21)-5)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 106, target is 77."
+      }
+    ],
+    "Pure GRPO (RLVR)": [
+      {
+        "numbers": [
+          21,
+          4,
+          1,
+          24
+        ],
+        "target": 49,
+        "think": "24+1=25; 25+21=46; 46+4=50",
+        "answer": "(((24+1)+21)+4)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 50, target is 49."
+      },
+      {
+        "numbers": [
+          19,
+          14,
+          2,
+          1
+        ],
+        "target": 27,
+        "think": "14+2=16; 16+19=35",
+        "answer": "((14+2)+19)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 35, target is 27."
+      },
+      {
+        "numbers": [
+          21,
+          23,
+          18,
+          14
+        ],
+        "target": 25,
+        "think": "18*23=414; 414*21=8364; 8364*14=13776",
+        "answer": "(((18*23)*21)*14)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 121716, target is 25."
+      },
+      {
+        "numbers": [
+          11,
+          9,
+          5,
+          7
+        ],
+        "target": 171,
+        "think": "9*7=63; 63+11=74",
+        "answer": "((9*7)+11)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 74, target is 171."
+      },
+      {
+        "numbers": [
+          20,
+          9,
+          2,
+          24
+        ],
+        "target": 3,
+        "think": "24+20=44; 44-9=35",
+        "answer": "((24+20)-9)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 35, target is 3."
+      },
+      {
+        "numbers": [
+          21,
+          20,
+          12,
+          19
+        ],
+        "target": 28,
+        "think": "20-12=8; 8+19=27",
+        "answer": "((20-12)+19)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 27, target is 28."
+      },
+      {
+        "numbers": [
+          3,
+          8,
+          4,
+          13
+        ],
+        "target": 31,
+        "think": "8+3=11; 11*4=44",
+        "answer": "((8+3)*4)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 44, target is 31."
+      },
+      {
+        "numbers": [
+          7,
+          22,
+          9,
+          23
+        ],
+        "target": 36,
+        "think": "23*7=161; 161-22=139",
+        "answer": "((23*7)-22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 139, target is 36."
+      },
+      {
+        "numbers": [
+          13,
+          9,
+          21,
+          23
+        ],
+        "target": 57,
+        "think": "23-13=10; 10*9=90",
+        "answer": "((23-13)*9)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 90, target is 57."
+      },
+      {
+        "numbers": [
+          11,
+          13,
+          9,
+          3
+        ],
+        "target": 72,
+        "think": "9+3=12",
+        "answer": "(9+3)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 12, target is 72."
+      },
+      {
+        "numbers": [
+          19,
+          13,
+          12,
+          8
+        ],
+        "target": 39,
+        "think": "19+13=32; 32-8=24; 24-12=12",
+        "answer": "(((19+13)-8)-12)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 12, target is 39."
+      },
+      {
+        "numbers": [
+          5,
+          21,
+          6,
+          22
+        ],
+        "target": 77,
+        "think": "21+5=26; 26-22=4",
+        "answer": "((21+5)-22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 4, target is 77."
+      }
+    ],
+    "SFT + GRPO": [
+      {
+        "numbers": [
+          21,
+          4,
+          1,
+          24
+        ],
+        "target": 49,
+        "think": "21+4=25; 25+24=49",
+        "answer": "((21+4)+24)",
+        "exact_match": true,
+        "category": "exact_solve",
+        "cot_faithful": true,
+        "error": null
+      },
+      {
+        "numbers": [
+          19,
+          14,
+          2,
+          1
+        ],
+        "target": 27,
+        "think": "19+2=21; 21+14=35; 35-1=34",
+        "answer": "(((19+2)+14)-1)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 34, target is 27."
+      },
+      {
+        "numbers": [
+          21,
+          23,
+          18,
+          14
+        ],
+        "target": 25,
+        "think": "21+23=44; 44-14=20",
+        "answer": "((21+23)-14)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to 30, target is 25."
+      },
+      {
+        "numbers": [
+          11,
+          9,
+          5,
+          7
+        ],
+        "target": 171,
+        "think": "9*7=63; 63+11=74",
+        "answer": "((9*7)+11)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 74, target is 171."
+      },
+      {
+        "numbers": [
+          20,
+          9,
+          2,
+          24
+        ],
+        "target": 3,
+        "think": "24-9=15; 15-20=5",
+        "answer": "((24-9)-20)",
+        "exact_match": false,
+        "category": "cot_arithmetic_error",
+        "cot_faithful": false,
+        "error": "Evaluated to -5, target is 3."
+      },
+      {
+        "numbers": [
+          21,
+          20,
+          12,
+          19
+        ],
+        "target": 28,
+        "think": "19-12=7; 7+20=27; 27-21=6",
+        "answer": "(((19-12)+20)-21)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 6, target is 28."
+      },
+      {
+        "numbers": [
+          3,
+          8,
+          4,
+          13
+        ],
+        "target": 31,
+        "think": "4+8=12; 12+13=25; 25-3=22",
+        "answer": "(((4+8)+13)-3)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 22, target is 31."
+      },
+      {
+        "numbers": [
+          7,
+          22,
+          9,
+          23
+        ],
+        "target": 36,
+        "think": "23-7=16; 16+22=38",
+        "answer": "((23-7)+22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 38, target is 36."
+      },
+      {
+        "numbers": [
+          13,
+          9,
+          21,
+          23
+        ],
+        "target": 57,
+        "think": "21+23=44; 44+13=57",
+        "answer": "((21+23)+13)",
+        "exact_match": true,
+        "category": "exact_solve",
+        "cot_faithful": true,
+        "error": null
+      },
+      {
+        "numbers": [
+          11,
+          13,
+          9,
+          3
+        ],
+        "target": 72,
+        "think": "11+13=24; 24+3=27; 27*9=243",
+        "answer": "(((11+13)+3)*9)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 243, target is 72."
+      },
+      {
+        "numbers": [
+          19,
+          13,
+          12,
+          8
+        ],
+        "target": 39,
+        "think": "19+12=31; 31+8=39",
+        "answer": "((19+12)+8)",
+        "exact_match": true,
+        "category": "exact_solve",
+        "cot_faithful": true,
+        "error": null
+      },
+      {
+        "numbers": [
+          5,
+          21,
+          6,
+          22
+        ],
+        "target": 77,
+        "think": "6+21=27; 27+5=32; 32+22=54",
+        "answer": "(((6+21)+5)+22)",
+        "exact_match": false,
+        "category": "wrong_target_valid_math",
+        "cot_faithful": true,
+        "error": "Evaluated to 54, target is 77."
+      }
+    ]
+  }
+}
