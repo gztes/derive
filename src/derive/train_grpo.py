@@ -65,7 +65,9 @@ def per_token_logprobs(
     seqs: torch.Tensor,
 ) -> torch.Tensor:
     """Compute log pi(seqs[:, t+1] | seqs[:, :t+1]) for all positions t in [0, T-2]."""
-    logits, _ = model(seqs[:, :-1])
+    dev = seqs.device
+    with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+        logits, _ = model(seqs[:, :-1])
     log_probs = F.log_softmax(logits.float(), dim=-1)
     targets = seqs[:, 1:].unsqueeze(-1)
     return log_probs.gather(-1, targets).squeeze(-1)
@@ -118,12 +120,14 @@ def _quick_val_pass1(
     """Greedy pass@1 exact solve rate and format rate on a validation slice."""
     puzzles = [CountdownPuzzle(tuple(r["numbers"]), r["target"]) for r in val_rows]
     prompts = [tok.encode(p.format_prompt(), add_bos=True, add_eos=False) for p in puzzles]
-    completions, _ = model.generate(
-        prompts,
-        max_new_tokens=max_new_tokens,
-        eos_id=tok.eos_id,
-        greedy=True,
-    )
+    dev = model.tok_emb.weight.device
+    with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+        completions, _ = model.generate(
+            prompts,
+            max_new_tokens=max_new_tokens,
+            eos_id=tok.eos_id,
+            greedy=True,
+        )
     solved = 0
     formatted = 0
     for puz, comp_ids in zip(puzzles, completions):
@@ -202,14 +206,15 @@ def train_grpo(
                 prompts_rep.append(p_ids)
 
         # 2. Generate B * G rollouts with batched KV-cache
-        completions, _ = policy.generate(
-            prompts_rep,
-            max_new_tokens=cfg.max_new_tokens,
-            eos_id=tok.eos_id,
-            temperature=cfg.temperature,
-            top_p=cfg.top_p,
-            greedy=False,
-        )
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+            completions, _ = policy.generate(
+                prompts_rep,
+                max_new_tokens=cfg.max_new_tokens,
+                eos_id=tok.eos_id,
+                temperature=cfg.temperature,
+                top_p=cfg.top_p,
+                greedy=False,
+            )
 
         # 3. Deterministic verification -> rewards
         rewards_list: list[float] = []

@@ -79,12 +79,13 @@ def evaluate_checkpoint(
     for start in range(0, len(prompts), batch_size):
         batch_p = prompts[start : start + batch_size]
         batch_puz = puzzles[start : start + batch_size]
-        comps, _ = model.generate(
-            batch_p,
-            max_new_tokens=max_new_tokens,
-            eos_id=tok.eos_id,
-            greedy=True,
-        )
+        with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+            comps, _ = model.generate(
+                batch_p,
+                max_new_tokens=max_new_tokens,
+                eos_id=tok.eos_id,
+                greedy=True,
+            )
         for puz, comp_ids in zip(batch_puz, comps):
             total_gen_tokens += len(comp_ids)
             text = tok.decode(comp_ids, skip_special=True)
@@ -127,14 +128,15 @@ def evaluate_checkpoint(
             for p_ids in chunk_p:
                 rep_p.extend([p_ids] * n_samples)
 
-            comps, _ = model.generate(
-                rep_p,
-                max_new_tokens=max_new_tokens,
-                eos_id=tok.eos_id,
-                temperature=temperature,
-                top_p=0.95,
-                greedy=False,
-            )
+            with torch.autocast(device_type=dev.type, dtype=torch.bfloat16, enabled=(dev.type == "cuda")):
+                comps, _ = model.generate(
+                    rep_p,
+                    max_new_tokens=max_new_tokens,
+                    eos_id=tok.eos_id,
+                    temperature=temperature,
+                    top_p=0.95,
+                    greedy=False,
+                )
             for idx, puz in enumerate(chunk_puz):
                 group = comps[idx * n_samples : (idx + 1) * n_samples]
                 correct = sum(

@@ -344,10 +344,11 @@ class DeriveTransformer(nn.Module):
         generated_cols: list[torch.Tensor] = []
 
         for _ in range(max_new):
+            logits_fp32 = next_logits.float()
             if greedy or temperature <= 0.0:
-                next_tok = torch.argmax(next_logits, dim=-1)
+                next_tok = torch.argmax(logits_fp32, dim=-1)
             else:
-                scaled = next_logits / temperature
+                scaled = logits_fp32 / temperature
                 if 0.0 < top_p < 1.0:
                     sorted_logits, sorted_idx = torch.sort(scaled, descending=True, dim=-1)
                     probs = F.softmax(sorted_logits, dim=-1)
